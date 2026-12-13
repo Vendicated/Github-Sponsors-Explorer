@@ -11,9 +11,6 @@ export function money(cents: number) {
 }
 
 export function countryName(code: string) {
-    if (code === "USA") {
-        return "United States";
-    }
     return alpha3ToCountryName(code) ?? (code || "Unknown");
 }
 
