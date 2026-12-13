@@ -1,80 +1,71 @@
 <script lang="ts">
-    import { sponsors as sponsorsState } from "../appState.svelte";
-    import { alpha3ToEmoji } from "../utils/countries";
-    import type { FlagWithTooltipProps } from "./FlagWithTooltip.svelte";
+    import { countryName, money, type CountryStats } from "../utils/stats";
     import FlagWithTooltip from "./FlagWithTooltip.svelte";
-    import SortableTable, {
-        type SortableTableProps,
-    } from "./SortableTable.svelte";
+    import Search from "./Search.svelte";
+    import SortableTable, { type Column } from "./SortableTable.svelte";
 
-    type SortBy = "country" | "sponsorsCount" | "total" | "average";
+    const {
+        countries,
+        showSponsors,
+    }: {
+        countries: CountryStats[];
+        showSponsors: (country: string) => void;
+    } = $props();
 
-    const sponsors = sponsorsState.value;
-    if (!sponsors) {
-        throw new Error("Sponsors data is not available");
-    }
-
-    const headers = [
-        ["Country", "country"],
-        ["Amount of Sponsors", "sponsorsCount"],
-        ["Average Amount ($)", "average"],
-        ["Total Amount ($)", "total"],
-    ] as [string, SortBy][];
-
-    let sortBy = $state<SortBy>("total");
-
-    const rows = $derived.by<SortableTableProps<FlagWithTooltipProps>["rows"]>(
-        () => {
-            const countryMap: Record<
-                string,
-                { sponsorsCount: number; total: number }
-            > = {};
-
-            for (const sponsor of sponsors) {
-                const country = sponsor.country || "Unknown";
-
-                const c = (countryMap[country] ??= {
-                    sponsorsCount: 0,
-                    total: 0,
-                });
-
-                c.sponsorsCount += 1;
-                c.total += sponsor.totalSponsorshipAmountInCents;
-            }
-
-            return Object.entries(countryMap)
-                .sort((a, b) => {
-                    switch (sortBy) {
-                        case "country":
-                            return a[0].localeCompare(b[0]);
-                        case "sponsorsCount":
-                            return a[1].sponsorsCount - b[1].sponsorsCount;
-                        case "total":
-                            return a[1].total - b[1].total;
-                        case "average":
-                            return (
-                                a[1].total / a[1].sponsorsCount -
-                                b[1].total / b[1].sponsorsCount
-                            );
-                    }
-                })
-                .map(([country, data]) => [
-                    {
-                        component: FlagWithTooltip,
-                        props: { countryAlpha3: country },
-                    },
-                    data.sponsorsCount.toString(),
-                    (data.total / 100 / data.sponsorsCount).toFixed(2),
-                    (data.total / 100).toFixed(2),
-                ]);
+    const columns: Column<CountryStats>[] = [
+        { label: "Country", value: (row) => countryName(row.code) },
+        { label: "Sponsors", value: (row) => row.count, numeric: true },
+        {
+            label: "Average per sponsor",
+            value: (row) => row.total / row.count,
+            numeric: true,
         },
+        { label: "Total sponsored", value: (row) => row.total, numeric: true },
+    ];
+
+    let search = $state("");
+    const query = $derived(search.trim().toLowerCase());
+    const rows = $derived(
+        countries.filter(
+            ({ code }) =>
+                countryName(code).toLowerCase().includes(query) ||
+                code.toLowerCase().includes(query),
+        ),
     );
 </script>
 
-<SortableTable
-    {headers}
-    {rows}
-    sortValue={sortBy}
-    onChangeSortValue={(v) => (sortBy = v as any)}
-    initialSortOrder="desc"
-/>
+<section class="panel">
+    <div class="panel-header">
+        <Search placeholder="Search countries" bind:value={search} />
+    </div>
+    <SortableTable {columns} {rows}>
+        {#snippet children(row)}
+            <td>
+                <button onclick={() => showSponsors(row.code)}>
+                    <FlagWithTooltip code={row.code} />
+                </button>
+            </td>
+            <td class="numeric">
+                {row.count.toLocaleString("en-US")}
+                <span>{row.count === 1 ? " sponsor" : " sponsors"}</span>
+            </td>
+            <td class="numeric">
+                <span>Avg.</span>
+                {money(row.total / row.count)}
+            </td>
+            <td class="numeric">{money(row.total)}</td>
+        {/snippet}
+    </SortableTable>
+</section>
+
+<style>
+    button:hover {
+        color: var(--accent);
+        text-decoration: underline;
+    }
+    @media (min-width: 701px) {
+        td span {
+            display: none;
+        }
+    }
+</style>

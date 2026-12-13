@@ -11,25 +11,29 @@ export interface SponsorData {
 
 /** format: $5.00 */
 export function parseDollarAmountInCent(amount: string) {
-    return parseFloat(amount.replace(/[$,]/g, "")) * 100;
+    const dollars = amount.replace(/[$,]/g, "").trim();
+    return dollars ? Math.round(Number(dollars) * 100) : NaN;
 }
 
 // GitHub is crazy
 export function normaliseCountry(name: string) {
     name = name.trim().toUpperCase();
 
-    if (name.length === 3) return name;
-    if (name.length === 2) return alpha2ToAlpha3(name) ?? name;
+    if (name.length === 3) {
+        return name;
+    }
+    if (name.length === 2) {
+        return alpha2ToAlpha3(name) ?? name;
+    }
 
     return countryNameToAlpha3(name) ?? name;
 }
 
-const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
     year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
+    timeZone: "UTC",
 });
 
 export function formatDate(date: Date) {
@@ -37,7 +41,33 @@ export function formatDate(date: Date) {
 }
 
 export function parseSponsors(data: string, format: "json" | "csv") {
-    return format === "csv"
-        ? parseSponsorsCSV(data)
-        : parseSponsorsJSON(data);
+    const rows =
+        format === "csv" ? parseSponsorsCSV(data) : parseSponsorsJSON(data);
+    const sponsors = new Map<string, SponsorData>();
+
+    for (const row of rows) {
+        if (
+            !row.username ||
+            !Number.isFinite(row.totalSponsorshipAmountInCents) ||
+            !Number.isFinite(row.firstSponsorshipDate.getTime())
+        ) {
+            throw new Error("Invalid sponsor record");
+        }
+
+        const key = row.username.toLowerCase();
+        const sponsor = sponsors.get(key);
+        if (!sponsor) {
+            sponsors.set(key, row);
+            continue;
+        }
+
+        sponsor.totalSponsorshipAmountInCents +=
+            row.totalSponsorshipAmountInCents;
+        sponsor.country ||= row.country;
+        if (row.firstSponsorshipDate < sponsor.firstSponsorshipDate) {
+            sponsor.firstSponsorshipDate = row.firstSponsorshipDate;
+        }
+    }
+
+    return Array.from(sponsors.values());
 }

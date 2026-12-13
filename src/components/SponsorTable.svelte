@@ -1,108 +1,119 @@
 <script lang="ts">
-    import { sponsors as sponsorsState } from "../appState.svelte";
-    import { formatDate } from "../parser";
-    import { alpha3ToCountryName, alpha3ToEmoji } from "../utils/countries";
-    import { debounce } from "../utils/debounce";
-    import FlagWithTooltip, {
-        type FlagWithTooltipProps,
-    } from "./FlagWithTooltip.svelte";
-    import SortableTable, {
-        type SortableTableProps,
-    } from "./SortableTable.svelte";
+    import { formatDate, type SponsorData } from "../parser";
+    import { countryName, money, type CountryStats } from "../utils/stats";
+    import Avatar from "./Avatar.svelte";
+    import FlagWithTooltip from "./FlagWithTooltip.svelte";
+    import Icon from "./Icon.svelte";
+    import Search from "./Search.svelte";
+    import SortableTable, { type Column } from "./SortableTable.svelte";
 
-    type SortBy = "country" | "username" | "date" | "total";
+    let {
+        sponsors,
+        countries,
+        onViewAll,
+        country = $bindable("all"),
+    }: {
+        sponsors: SponsorData[];
+        countries: CountryStats[];
+        onViewAll?: () => void;
+        country?: string;
+    } = $props();
 
-    const sponsors = sponsorsState.value;
-    if (!sponsors) {
-        throw new Error("Sponsors data is not available");
-    }
+    const columns: Column<SponsorData>[] = [
+        { label: "Sponsor", value: (sponsor) => sponsor.username },
+        { label: "Country", value: (sponsor) => countryName(sponsor.country) },
+        {
+            label: "First sponsored",
+            value: (sponsor) => sponsor.firstSponsorshipDate.getTime(),
+        },
+        {
+            label: "Total sponsored",
+            value: (sponsor) => sponsor.totalSponsorshipAmountInCents,
+            numeric: true,
+        },
+    ];
 
-    let usernameFilter = $state<string>("");
-
-    let sortBy = $state<SortBy>("date");
-
-    let filteredSponsors = $state(sponsors);
-
-    const doFilterDebounced = debounce((usernameFilter: string) => {
-        if (!usernameFilter) {
-            filteredSponsors = sponsors;
-            return;
-        }
-
-        const usernameFilterLower = usernameFilter.toLowerCase();
-        filteredSponsors = sponsors.filter((sponsor) =>
-            sponsor.username.toLowerCase().includes(usernameFilterLower),
-        );
-    }, 150);
-
-    $effect(() => doFilterDebounced(usernameFilter));
-
-    const sortedSponsors = $derived.by(() => {
-        return filteredSponsors.toSorted((a, b) => {
-            switch (sortBy) {
-                case "country":
-                    return a.country.localeCompare(b.country);
-                case "username":
-                    return a.username.localeCompare(b.username);
-                case "date":
-                    return (
-                        a.firstSponsorshipDate.getTime() -
-                        b.firstSponsorshipDate.getTime()
-                    );
-                case "total":
-                    return (
-                        a.totalSponsorshipAmountInCents -
-                        b.totalSponsorshipAmountInCents
-                    );
-            }
-        });
-    });
-
-    const headers = [
-        ["Country", "country"],
-        ["Username", "username"],
-        ["First Sponsor Date", "date"],
-        ["Total Amount ($)", "total"],
-    ] as [string, SortBy][];
-
-    const rows = $derived<SortableTableProps<FlagWithTooltipProps>["rows"]>(
-        sortedSponsors.map((sponsor) => [
-            {
-                component: FlagWithTooltip,
-                props: { countryAlpha3: sponsor.country },
-            },
-            sponsor.username,
-            formatDate(sponsor.firstSponsorshipDate),
-            (sponsor.totalSponsorshipAmountInCents / 100).toFixed(2),
-        ]),
+    let search = $state("");
+    const query = $derived(search.trim().toLowerCase());
+    const rows = $derived(
+        sponsors.filter(
+            (sponsor) =>
+                (country === "all" || sponsor.country === country) &&
+                sponsor.username.toLowerCase().includes(query),
+        ),
     );
-
-    function onSortChange(sortName: string) {
-        sortBy = sortName as SortBy;
-    }
 </script>
 
-<input
-    type="text"
-    placeholder="Filter by username..."
-    bind:value={usernameFilter}
-/>
-
-<SortableTable
-    {headers}
-    {rows}
-    initialSortOrder="desc"
-    sortValue={sortBy}
-    onChangeSortValue={onSortChange}
-/>
+<section class="panel">
+    <div class="panel-header">
+        {#if onViewAll}
+            <h2>Top sponsors</h2>
+            <button
+                class="link"
+                onclick={onViewAll}
+                aria-label="View all sponsors"
+            >
+                View all <Icon name="arrow" size={15} />
+            </button>
+        {:else}
+            <Search placeholder="Search sponsors" bind:value={search} />
+            <select aria-label="Filter by country" bind:value={country}>
+                <option value="all">All countries</option>
+                {#each countries as { code }}
+                    <option value={code}>{countryName(code)}</option>
+                {/each}
+            </select>
+        {/if}
+    </div>
+    <SortableTable
+        {columns}
+        {rows}
+        preview={!!onViewAll}
+        initialSortIndex={onViewAll ? 3 : 2}
+    >
+        {#snippet children(sponsor)}
+            <td>
+                <span class="username">
+                    {#key sponsor.username}
+                        <Avatar username={sponsor.username} />
+                    {/key}
+                    {sponsor.username}
+                </span>
+            </td>
+            <td><FlagWithTooltip code={sponsor.country} /></td>
+            <td title={sponsor.firstSponsorshipDate.toLocaleString()}>
+                {formatDate(sponsor.firstSponsorshipDate)}
+            </td>
+            <td class="numeric">
+                {money(sponsor.totalSponsorshipAmountInCents)}
+            </td>
+        {/snippet}
+    </SortableTable>
+</section>
 
 <style>
-    input {
-        width: 100%;
-        font-size: 1.2rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-        border-radius: 8px;
-        box-sizing: border-box;
+    .username {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 600;
+        color: var(--fg);
+    }
+    select {
+        max-width: 44%;
+    }
+    @media (max-width: 700px) {
+        td:nth-child(2) {
+            padding-left: 41px;
+        }
+    }
+    @media (max-width: 420px) {
+        .panel-header:has(select) {
+            display: grid;
+        }
+        select {
+            width: 100%;
+            max-width: none;
+        }
     }
 </style>

@@ -1,53 +1,30 @@
 import { normaliseCountry, parseDollarAmountInCent, type SponsorData } from ".";
-import { parseHeadersAndRows, type ParsedCSVRow, type ParsedCSVValue } from "./csvjs";
+import { parseHeadersAndRows, type ParsedCSVRow } from "./csvjs";
 
 export function parseSponsorsCSV(text: string): SponsorData[] {
     const { headers, rows } = parseHeadersAndRows(text);
 
-    const makeColumnGetter = (header: string) => {
+    function column(header: string) {
         const index = headers.indexOf(header);
-        return (row: ParsedCSVRow) => String(row[index]);
-    }
-
-    const getUsername = makeColumnGetter("Sponsor Handle");
-    const getCountry = makeColumnGetter("Country");
-    const getProcessedAmount = makeColumnGetter("Processed Amount");
-    const getSponsorshipStartedOn = makeColumnGetter("Sponsorship Started On");
-
-    const data: SponsorData[] = [];
-
-    let currentSponsor: SponsorData = {
-        username: "",
-        country: "",
-        totalSponsorshipAmountInCents: 0,
-        firstSponsorshipDate: new Date(0)
-    };
-
-    for (const row of rows) {
-        const username = getUsername(row);
-
-        const country = getCountry(row);
-        const processedAmount = getProcessedAmount(row);
-        const sponsorshipStartedOn = getSponsorshipStartedOn(row);
-
-        if (currentSponsor.username !== username) {
-            if (currentSponsor.username) {
-                data.push(currentSponsor);
-            }
-            currentSponsor = {
-                username,
-                country: normaliseCountry(country),
-                totalSponsorshipAmountInCents: 0,
-                firstSponsorshipDate: new Date(sponsorshipStartedOn)
-            };
+        if (index === -1) {
+            throw new Error(`Missing column: ${header}`);
         }
-
-        currentSponsor.totalSponsorshipAmountInCents += parseDollarAmountInCent(processedAmount);
+        return (row: ParsedCSVRow) => String(row[index] ?? "").trim();
     }
 
-    if (currentSponsor.username) {
-        data.push(currentSponsor);
-    }
+    const getUsername = column("Sponsor Handle");
+    const getCountry = column("Country");
+    const getProcessedAmount = column("Processed Amount");
+    const getSponsorshipStartedOn = column("Sponsorship Started On");
 
-    return data;
+    return rows
+        .filter((row) => row.some((value) => value != null && value !== ""))
+        .map((row) => ({
+            username: getUsername(row),
+            country: normaliseCountry(getCountry(row)),
+            totalSponsorshipAmountInCents: parseDollarAmountInCent(
+                getProcessedAmount(row),
+            ),
+            firstSponsorshipDate: new Date(getSponsorshipStartedOn(row)),
+        }));
 }

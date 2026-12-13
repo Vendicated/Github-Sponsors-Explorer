@@ -1,13 +1,29 @@
 <script lang="ts">
-    import { alpha3ToCountryName, alpha3ToEmoji } from "../utils/countries";
+    import { alpha3ToEmoji, alpha3ToAlpha2 } from "../utils/countries";
+    import { countryName } from "../utils/stats";
+    import Icon from "./Icon.svelte";
 
-    export interface FlagWithTooltipProps {
-        countryAlpha3: string;
-    }
-
-    const { countryAlpha3 }: FlagWithTooltipProps = $props();
+    const { code }: { code: string } = $props();
 </script>
 
-<span title={alpha3ToCountryName(countryAlpha3)}>
-    {alpha3ToEmoji(countryAlpha3)}
+<span class="country" title={countryName(code)}>
+    {#if alpha3ToAlpha2(code)}
+        <span aria-hidden="true">{alpha3ToEmoji(code)}</span>
+    {:else}
+        <Icon name="globe" />
+    {/if}
+    {countryName(code)}
 </span>
+
+<style>
+    .country {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+    }
+    .country span {
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+</style>
