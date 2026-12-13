@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts" generics="T">
-    import type { Snippet } from "svelte";
+    import { untrack, type Snippet } from "svelte";
     import Icon from "./Icon.svelte";
 
     const {
@@ -27,7 +27,7 @@
     const pageSize = 15;
     let table: HTMLTableElement;
     let page = $state(0);
-    let sortIndex = $state(initialSortIndex);
+    let sortIndex = $state(untrack(() => initialSortIndex));
     let descending = $state(true);
 
     function changePage(next: number) {
