@@ -189,6 +189,21 @@
     {/if}
 </main>
 
+<footer class="container">
+    <a
+        class="link"
+        href="https://github.com/Vendicated/Github-Sponsors-Explorer"
+        target="_blank"
+        rel="noopener noreferrer"
+    >
+        Source code
+    </a>
+    <p>
+        GitHub and the GitHub logo are trademarks of GitHub, Inc. This project
+        is not affiliated with or endorsed by GitHub.
+    </p>
+</footer>
+
 <style>
     header {
         background: var(--panel);
@@ -251,14 +266,28 @@
         background: var(--hover);
     }
     main {
+        flex: 1;
         padding-block: 32px 54px;
+    }
+    footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 24px;
+        padding-block: 20px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+    footer a {
+        white-space: nowrap;
     }
     .empty {
         display: grid;
         place-items: center;
         grid-template-columns: minmax(0, 1fr);
-        min-height: calc(100svh - 72px);
-        padding-block: 36px max(60px, 12svh);
+        padding-block: 36px;
     }
     .title {
         gap: 16px;
@@ -305,6 +334,11 @@
         font-size: 0.9rem;
     }
     @media (max-width: 940px) {
+        footer {
+            flex-direction: column;
+            text-align: center;
+            text-wrap: balance;
+        }
         .bar:has(nav) {
             flex-wrap: wrap;
             padding-top: 15px;
