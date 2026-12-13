@@ -188,26 +188,6 @@
 </section>
 
 <style>
-    .switch {
-        display: flex;
-        background: var(--hover);
-        border-radius: 8px;
-        padding: 3px;
-    }
-    .switch button {
-        border-radius: 6px;
-        padding: 5px 12px;
-        font-size: 0.84rem;
-        color: var(--muted);
-    }
-    .switch button:hover {
-        color: var(--fg);
-    }
-    .switch button[aria-pressed="true"] {
-        background: var(--panel);
-        color: var(--fg);
-        box-shadow: 0 1px 3px #11182720;
-    }
     .plot {
         position: relative;
         margin: 10px 38px 52px 63px;
@@ -258,9 +238,6 @@
     @media (max-width: 600px) {
         .plot {
             margin: 11px 26px 46px 48px;
-        }
-        .switch button {
-            padding: 5px 8px;
         }
         .tick {
             right: calc(100% + 8px);

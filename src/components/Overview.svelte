@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { SponsorData } from "../parser";
     import { sponsorHistory, type CountryStats } from "../utils/stats";
-    import FlagWithTooltip from "./FlagWithTooltip.svelte";
+    import CountryBars from "./CountryBars.svelte";
     import GrowthChart from "./GrowthChart.svelte";
     import Icon from "./Icon.svelte";
     import Metrics from "./Metrics.svelte";
@@ -38,22 +38,7 @@
         </div>
 
         <div class="countries">
-            {#each known.slice(0, 6) as { code, count }}
-                <button
-                    onclick={() => showSponsors(code)}
-                    title={`View ${count} sponsors`}
-                >
-                    <FlagWithTooltip {code} />
-                    <span class="track">
-                        <span
-                            style:width={(count / known[0].count) * 100 + "%"}
-                        ></span>
-                    </span>
-                    <strong>{count.toLocaleString("en-US")}</strong>
-                </button>
-            {:else}
-                <p>No country information in this export.</p>
-            {/each}
+            <CountryBars countries={known.slice(0, 6)} {showSponsors} />
         </div>
     </section>
 </div>
@@ -72,35 +57,6 @@
         padding: 0 23px 12px;
         color: var(--muted);
     }
-    .countries button {
-        display: grid;
-        grid-template-columns: max(142px, 41%) 1fr minmax(34px, auto);
-        gap: 14px;
-        width: 100%;
-        min-height: 41px;
-        padding-block: 5px;
-        color: var(--secondary);
-        font-weight: 500;
-    }
-    .countries button:hover {
-        color: var(--accent);
-    }
-    .track {
-        height: 7px;
-        background: var(--hover);
-        border-radius: 4px;
-    }
-    .track span {
-        height: 100%;
-        display: block;
-        border-radius: inherit;
-        background: var(--purple);
-    }
-    strong {
-        text-align: right;
-        color: var(--fg);
-        font-weight: 600;
-    }
     @media (max-width: 1100px) {
         .charts {
             grid-template-columns: 1.4fr 1fr;
@@ -116,10 +72,6 @@
     @media (max-width: 600px) {
         .countries {
             padding: 0 15px 12px;
-        }
-        .countries button {
-            gap: 9px;
-            grid-template-columns: max(135px, 46%) 1fr minmax(32px, auto);
         }
     }
 </style>

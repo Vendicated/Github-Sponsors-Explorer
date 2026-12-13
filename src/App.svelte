@@ -3,6 +3,7 @@
     import Overview from "./components/Overview.svelte";
     import FilePicker from "./components/FilePicker.svelte";
     import SponsorTable from "./components/SponsorTable.svelte";
+    import CountryDistribution from "./components/CountryDistribution.svelte";
     import CountryRanking from "./components/CountryRanking.svelte";
     import Icon, { type IconName } from "./components/Icon.svelte";
     import type { SponsorData } from "./parser";
@@ -182,6 +183,7 @@
         {:else if page === "Sponsors"}
             <SponsorTable sponsors={filtered} {countries} bind:country />
         {:else}
+            <CountryDistribution {countries} {showSponsors} />
             <CountryRanking {countries} {showSponsors} />
         {/if}
     {/if}

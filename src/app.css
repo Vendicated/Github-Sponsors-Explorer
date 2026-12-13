@@ -166,3 +166,30 @@ select:hover {
         font-size: 1.6rem;
     }
 }
+
+.switch {
+    display: flex;
+    background: var(--hover);
+    border-radius: 8px;
+    padding: 3px;
+}
+.switch button {
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+.switch button:hover {
+    color: var(--fg);
+}
+.switch button[aria-pressed="true"] {
+    background: var(--panel);
+    color: var(--fg);
+    box-shadow: 0 1px 3px #11182720;
+}
+
+@media (max-width: 600px) {
+    .switch button {
+        padding: 5px 8px;
+    }
+}
